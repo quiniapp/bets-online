@@ -5,7 +5,8 @@ jest.mock('../../src/features/users/users.repository', () => ({
   usersRepository: {
     findById: jest.fn(),
     isDescendant: jest.fn(),
-    updateRole: jest.fn()
+    updateRole: jest.fn(),
+    listDescendantsPage: jest.fn()
   }
 }));
 jest.mock('../../src/features/chips/balances.repository', () => ({
@@ -276,6 +277,62 @@ describe('UsersDomain', () => {
         code: ErrorCode.VALIDATION_ERROR
       });
       expect(usersRepository.updateRole).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listDescendants — filtros de rol por vista', () => {
+    const page = { page: 1, limit: 25 };
+
+    beforeEach(() => {
+      (usersRepository.listDescendantsPage as jest.Mock).mockResolvedValue({ users: [], total: 0 });
+    });
+
+    it('el owner ve admins, cajeros y jugadores sobre toda la tabla', async () => {
+      (usersRepository.findById as jest.Mock).mockResolvedValue(makeUser({ id: 'owner-1', role: UserRole.OWNER }));
+
+      await domain.listDescendants('owner-1', page);
+
+      expect(usersRepository.listDescendantsPage).toHaveBeenCalledWith('owner-1', expect.objectContaining({
+        roles: [UserRole.ADMIN, UserRole.CASHIER, UserRole.PLAYER],
+        wholeTree: true
+      }));
+    });
+
+    it('el owner puede filtrar solo admins', async () => {
+      (usersRepository.findById as jest.Mock).mockResolvedValue(makeUser({ id: 'owner-1', role: UserRole.OWNER }));
+
+      await domain.listDescendants('owner-1', { ...page, role: UserRole.ADMIN });
+
+      expect(usersRepository.listDescendantsPage).toHaveBeenCalledWith('owner-1', expect.objectContaining({
+        roles: [UserRole.ADMIN]
+      }));
+    });
+
+    it('el admin ve cajeros y jugadores de su subárbol', async () => {
+      (usersRepository.findById as jest.Mock).mockResolvedValue(makeUser({ id: 'admin-1', role: UserRole.ADMIN }));
+
+      await domain.listDescendants('admin-1', { ...page, role: UserRole.CASHIER });
+
+      expect(usersRepository.listDescendantsPage).toHaveBeenCalledWith('admin-1', expect.objectContaining({
+        roles: [UserRole.CASHIER],
+        wholeTree: false
+      }));
+    });
+
+    it('el admin no puede listar admins: recibe una página vacía', async () => {
+      (usersRepository.findById as jest.Mock).mockResolvedValue(makeUser({ id: 'admin-1', role: UserRole.ADMIN }));
+
+      await domain.listDescendants('admin-1', { ...page, role: UserRole.ADMIN });
+
+      expect(usersRepository.listDescendantsPage).toHaveBeenCalledWith('admin-1', expect.objectContaining({ roles: [] }));
+    });
+
+    it('ignora búsquedas de menos de 2 caracteres', async () => {
+      (usersRepository.findById as jest.Mock).mockResolvedValue(makeUser({ id: 'admin-1', role: UserRole.ADMIN }));
+
+      await domain.listDescendants('admin-1', { ...page, search: 'a' });
+
+      expect(usersRepository.listDescendantsPage).toHaveBeenCalledWith('admin-1', expect.objectContaining({ search: undefined }));
     });
   });
 });

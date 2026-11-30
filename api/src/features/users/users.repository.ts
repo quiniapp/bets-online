@@ -1,6 +1,6 @@
 import { Op, QueryTypes } from 'sequelize';
 import { UserModel } from '../../persistence/models';
-import { User, CreateUserDto, UpdateUserDto, UserStatus, UserRole } from 'helper';
+import { User, CreateUserDto, UpdateUserDto, UserStatus, UserRole, UserListItem } from 'helper';
 import { sequelize } from '../../config/sequelize';
 
 export class UsersRepository {
@@ -253,6 +253,68 @@ export class UsersRepository {
       .filter(r => safeRoles.includes(r.role))
       .slice(0, limit)
       .map(r => ({ id: r.id, role: r.role as User['role'], username: r.username }));
+  }
+
+  /**
+   * One page of the backoffice users list: the requester's subtree (whole
+   * table for the owner, who sits at the root) with balance and parent name,
+   * newest first. Total comes from a window count in the same query.
+   */
+  async listDescendantsPage(
+    userId: string,
+    options: { roles: string[]; search?: string; page: number; limit: number; wholeTree: boolean }
+  ): Promise<{ users: UserListItem[]; total: number }> {
+    const { roles, search, page, limit, wholeTree } = options;
+    if (roles.length === 0) return { users: [], total: 0 };
+
+    const scope = wholeTree
+      ? 'SELECT id FROM users WHERE id != :userId'
+      : `WITH RECURSIVE descendants AS (
+           SELECT id FROM users WHERE parent_user_id = :userId
+           UNION ALL
+           SELECT u.id FROM users u INNER JOIN descendants d ON u.parent_user_id = d.id
+         )
+         SELECT id FROM descendants`;
+    const searchClause = search
+      ? `AND (u.username ILIKE :pattern OR u.email ILIKE :pattern
+              OR u.first_name ILIKE :pattern OR u.last_name ILIKE :pattern
+              OR CONCAT_WS(' ', u.first_name, u.last_name) ILIKE :pattern)`
+      : '';
+
+    const rows = await sequelize.query<Record<string, unknown>>(
+      `SELECT u.id, u.parent_user_id, u.role, u.username, u.email, u.first_name, u.last_name,
+              u.status, u.last_connection, u.last_activity, u.created_at, u.updated_at,
+              COALESCE(b.chip_balance, 0) AS chip_balance,
+              p.username AS parent_username,
+              COUNT(*) OVER() AS total_count
+       FROM users u
+       LEFT JOIN balances b ON b.user_id = u.id
+       LEFT JOIN users p ON p.id = u.parent_user_id
+       WHERE u.id IN (${scope})
+         AND u.role IN (:roles)
+         ${searchClause}
+       ORDER BY u.created_at DESC, u.id DESC
+       LIMIT :limit OFFSET :offset`,
+      {
+        replacements: {
+          userId,
+          roles,
+          limit,
+          offset: (page - 1) * limit,
+          pattern: search ? `%${search.replace(/[\\%_]/g, '\\$&')}%` : null
+        },
+        type: QueryTypes.SELECT
+      }
+    );
+
+    return {
+      users: rows.map(r => ({
+        ...this.mapToUser(r),
+        chipBalance: Number(r.chip_balance) || 0,
+        parentUsername: (r.parent_username as string | null) ?? null
+      })),
+      total: rows.length > 0 ? Number(rows[0].total_count) : 0
+    };
   }
 
   /** True if targetId is anywhere in ancestorId's subtree (single EXISTS query). */

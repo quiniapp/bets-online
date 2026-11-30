@@ -41,7 +41,7 @@ function GameRow({ game }: { game: Game }) {
         <GripVertical className="h-4 w-4" />
       </button>
       {game.customLogo || game.defaultLogo ? (
-        <img src={(game.customLogo || game.defaultLogo)!} alt={game.name} className="h-8 w-8 rounded object-contain bg-muted shrink-0" />
+        <img loading="lazy" decoding="async" src={(game.customLogo || game.defaultLogo)!} alt={game.name} className="h-8 w-8 rounded object-contain bg-muted shrink-0" />
       ) : (
         <div className="h-8 w-8 rounded bg-muted shrink-0" />
       )}
@@ -55,7 +55,7 @@ function GameRowOverlay({ game }: { game: Game }) {
     <div className="flex items-center gap-2 bg-card border border-primary rounded-md px-3 py-2 shadow-lg opacity-90">
       <GripVertical className="h-4 w-4 text-muted-foreground shrink-0" />
       {game.customLogo || game.defaultLogo ? (
-        <img src={(game.customLogo || game.defaultLogo)!} alt={game.name} className="h-8 w-8 rounded object-contain bg-muted shrink-0" />
+        <img loading="lazy" decoding="async" src={(game.customLogo || game.defaultLogo)!} alt={game.name} className="h-8 w-8 rounded object-contain bg-muted shrink-0" />
       ) : (
         <div className="h-8 w-8 rounded bg-muted shrink-0" />
       )}

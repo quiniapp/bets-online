@@ -38,7 +38,7 @@ function BannerThumb({ url }: { url?: string | null }) {
   return (
     <div className="w-16 h-10 rounded overflow-hidden bg-muted flex items-center justify-center shrink-0">
       {url ? (
-        <img src={url} alt="banner" className="w-full h-full object-cover" />
+        <img loading="lazy" decoding="async" src={url} alt="banner" className="w-full h-full object-cover" />
       ) : (
         <ImageIcon className="h-4 w-4 text-muted-foreground/50" />
       )}
