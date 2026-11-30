@@ -17,6 +17,9 @@ const SESSION_WATCHDOG_INTERVAL = 2 * 60 * 1000
 // server-side inactivity window (sessions.expires_at) keeps sliding even during
 // long stretches of UI-only activity without API calls.
 const ACTIVITY_PING_INTERVAL = 5 * 60 * 1000
+// Activity events (scroll fires dozens of times per second) renew the cookie
+// and the logout timer at most this often.
+const ACTIVITY_THROTTLE_MS = 5 * 1000
 
 const setLastActiveCookie = () => {
   const secure = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : ''
@@ -164,7 +167,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Resets the inactivity timer and renews the last-active cookie.
   // Extracted so keepAlive can call it without re-registering event listeners.
   const lastPingRef = useRef(Date.now())
+  const lastResetRef = useRef(0)
   const resetInactivityTimer = useCallback(() => {
+    lastResetRef.current = Date.now()
     if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current)
     setLastActiveCookie()
     inactivityTimerRef.current = setTimeout(logout, INACTIVITY_TIMEOUT)
@@ -201,8 +206,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const activityEvents = ['mousedown', 'keydown', 'scroll', 'touchstart', 'click']
 
+    const onActivity = () => {
+      if (Date.now() - lastResetRef.current < ACTIVITY_THROTTLE_MS) return
+      resetInactivityTimer()
+    }
+
     activityEvents.forEach(event => {
-      window.addEventListener(event, resetInactivityTimer, { passive: true })
+      window.addEventListener(event, onActivity, { passive: true })
     })
 
     resetInactivityTimer()
@@ -210,7 +220,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       if (inactivityTimerRef.current) clearTimeout(inactivityTimerRef.current)
       activityEvents.forEach(event => {
-        window.removeEventListener(event, resetInactivityTimer)
+        window.removeEventListener(event, onActivity)
       })
     }
   }, [user, resetInactivityTimer])

@@ -795,6 +795,14 @@ export interface UserTreeNode {
 }
 
 /**
+ * One row of the paginated backoffice users list (GET /users/me/list).
+ */
+export interface UserListItem extends User {
+  chipBalance: number;
+  parentUsername: string | null;
+}
+
+/**
  * Game Model
  */
 export interface Game {

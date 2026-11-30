@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback, Suspense } from "react"
+import { useState, useEffect, useCallback, useRef, Suspense } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -12,17 +12,17 @@ import {
 import { DashboardLayout } from "@/components/dashboard-layout"
 import { UserTreeView } from "@/components/admin/user-tree"
 import { useUsers } from "@/hooks/useUsers"
+import { useUserList } from "@/hooks/useUserList"
 import { useDebounce } from "@/hooks/useDebounce"
 import {
-  Search, Edit, TreePine, Table,
-  ChevronDown, ChevronRight, ChevronLeft,
+  Search, Edit, TreePine, Table, Loader2,
   Lock, Unlock, DollarSign, Key, UserPlus, History, UserCog
 } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { UserStatus, UserRole } from "helper"
-import type { User, UserTreeNode } from "helper"
+import type { Balance, UserListItem, UserTreeNode } from "helper"
 import ROUTER from "@/routes"
-import { cn, formatChips } from "@/lib/utils"
+import { formatChips } from "@/lib/utils"
 import { apiService } from "@/services/api.service"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/contexts/auth-context"
@@ -31,10 +31,15 @@ import { UserDetailDialog } from "@/components/admin/user-detail-dialog"
 import { ChipLoadDialog } from "@/components/admin/chip-load-dialog"
 import { MovementsHistoryDialog } from "@/components/admin/movements-history-dialog"
 
-const ITEMS_PER_PAGE = 10
 type ViewMode = 'table' | 'tree'
-// El árbol trae el balance de cada nodo; se conserva al aplanar para mostrarlo en la lista.
-type UserWithBalance = User & { chipBalance: number }
+
+// Filtros de rol según quién mira: el owner ve admins, cajeros y jugadores; el admin cajeros y jugadores.
+const ROLE_FILTERS_BY_VIEWER: Record<string, UserRole[]> = {
+  [UserRole.OWNER]: [UserRole.ADMIN, UserRole.CASHIER, UserRole.PLAYER],
+  [UserRole.ADMIN]: [UserRole.CASHIER, UserRole.PLAYER],
+  [UserRole.CASHIER]: [UserRole.PLAYER],
+}
+const ROLE_FILTER_LABELS: Record<string, string> = { ADMIN: 'Admins', CASHIER: 'Cajeros', PLAYER: 'Jugadores' }
 
 const ROLE_LABELS: Record<string, string> = { OWNER: 'Propietario', ADMIN: 'Admin', CASHIER: 'Cajero', PLAYER: 'Jugador' }
 const STATUS_LABELS: Record<string, string> = { ACTIVE: 'Activo', BLOCKED: 'Bloqueado' }
@@ -51,14 +56,14 @@ function formatDate(date: Date | string | null | undefined, withTime = false) {
 }
 
 interface ActionButtonsProps {
-  user: User
+  user: UserListItem
   canPromote?: boolean
   onEdit: (id: string) => void
-  onWallet: (user: User) => void
-  onMovements: (user: User) => void
-  onPromote?: (user: User) => void
-  onResetPassword: (user: User) => void
-  onToggleBlock: (user: User) => void
+  onWallet: (user: UserListItem) => void
+  onMovements: (user: UserListItem) => void
+  onPromote?: (user: UserListItem) => void
+  onResetPassword: (user: UserListItem) => void
+  onToggleBlock: (user: UserListItem) => void
 }
 
 function ActionButtons({ user, canPromote, onEdit, onWallet, onMovements, onPromote, onResetPassword, onToggleBlock }: ActionButtonsProps) {
@@ -104,162 +109,42 @@ function ActionButtons({ user, canPromote, onEdit, onWallet, onMovements, onProm
   )
 }
 
-interface UserRowProps {
-  user: UserWithBalance
-  level?: number
-  allUsers?: UserWithBalance[]
-  canPromote?: boolean
-  onEdit: (id: string) => void
-  onWallet: (user: User) => void
-  onMovements: (user: User) => void
-  onPromote?: (user: User) => void
-  onResetPassword: (user: User) => void
-  onViewDetail: (user: User) => void
-  onToggleBlock: (user: User) => void
-}
-
-function CollapsibleRow({ user, level = 0, allUsers = [], canPromote, onEdit, onWallet, onMovements, onPromote, onResetPassword, onViewDetail, onToggleBlock }: UserRowProps) {
-  const [isExpanded, setIsExpanded] = useState(level < 2)
-  const directChildren = allUsers.filter(u => u.parentUserId === user.id)
-  const hasChildren = directChildren.length > 0
-
-  return (
-    <>
-      {/* Desktop row */}
-      <div
-        className={cn(
-          "hidden md:grid grid-cols-12 gap-3 px-4 py-3 items-center transition-colors hover:bg-muted/40 border-b last:border-b-0",
-          level > 0 && "bg-muted/10"
-        )}
-        style={{ paddingLeft: `${16 + level * 24}px` }}
-      >
-        {/* Usuario */}
-        <div className="col-span-2 flex items-center gap-1.5 min-w-0">
-          {hasChildren ? (
-            <button onClick={() => setIsExpanded(!isExpanded)} className="p-0.5 rounded hover:bg-muted flex-shrink-0">
-              {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-            </button>
-          ) : (
-            <div className="w-5 flex-shrink-0" />
-          )}
-          <button onClick={() => onViewDetail(user)} className="text-left min-w-0">
-            <div className="font-semibold text-blue-500 text-sm truncate">{user.username}</div>
-            {(user.firstName || user.lastName) && (
-              <div className="text-xs text-muted-foreground truncate">
-                {[user.firstName, user.lastName].filter(Boolean).join(' ')}
-              </div>
-            )}
-          </button>
-        </div>
-
-        {/* Rol */}
-        <div className="col-span-1">
-          <Badge variant="outline" className="text-xs whitespace-nowrap">{roleLabel(user.role)}</Badge>
-        </div>
-
-        {/* Estado */}
-        <div className="col-span-1">
-          <Badge variant={user.status === UserStatus.ACTIVE ? "default" : "secondary"} className="text-xs">
-            {statusLabel(user.status)}
-          </Badge>
-        </div>
-
-        {/* Saldo */}
-        <div className="col-span-1 text-sm font-semibold text-green-600 tabular-nums truncate" title={`$${formatChips(user.chipBalance)}`}>
-          ${formatChips(user.chipBalance)}
-        </div>
-
-        {/* Registro */}
-        <div className="col-span-2 text-sm text-muted-foreground">
-          {formatDate(user.createdAt)}
-        </div>
-
-        {/* Ultima Conexion */}
-        <div className="col-span-2 text-sm text-muted-foreground">
-          {formatDate(user.lastConnection, true)}
-        </div>
-
-        {/* Acciones */}
-        <div className="col-span-3">
-          <ActionButtons
-            user={user}
-            canPromote={canPromote}
-            onEdit={onEdit}
-            onWallet={onWallet}
-            onMovements={onMovements}
-            onPromote={onPromote}
-            onResetPassword={onResetPassword}
-            onToggleBlock={onToggleBlock}
-          />
-        </div>
-      </div>
-
-      {isExpanded && hasChildren && directChildren.map(child => (
-        <CollapsibleRow
-          key={child.id}
-          user={child}
-          level={level + 1}
-          allUsers={allUsers}
-          canPromote={canPromote}
-          onEdit={onEdit}
-          onWallet={onWallet}
-          onMovements={onMovements}
-          onPromote={onPromote}
-          onResetPassword={onResetPassword}
-          onViewDetail={onViewDetail}
-          onToggleBlock={onToggleBlock}
-        />
-      ))}
-    </>
-  )
-}
-
-function flattenTreeNode(node: UserTreeNode): UserWithBalance[] {
-  return [
-    { ...node.user, chipBalance: node.balance?.chipBalance ?? 0 },
-    ...node.children.flatMap(flattenTreeNode)
-  ]
-}
-
 function UsersPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { role } = useAuth()
   const { toast } = useToast()
   const [searchTerm, setSearchTerm] = useState("")
-  const [currentPage, setCurrentPage] = useState(1)
+  const [roleFilter, setRoleFilter] = useState<UserRole | 'ALL'>('ALL')
   const [viewMode, setViewMode] = useState<ViewMode>('table')
-  const [selectedUser, setSelectedUser] = useState<User | null>(null)
+  const [selectedUser, setSelectedUser] = useState<UserListItem | null>(null)
   const [dialogType, setDialogType] = useState<'wallet' | 'movements' | 'reset-password' | 'detail' | null>(null)
-  const [blockConfirmUser, setBlockConfirmUser] = useState<User | null>(null)
+  const [blockConfirmUser, setBlockConfirmUser] = useState<UserListItem | null>(null)
   const [blockLoading, setBlockLoading] = useState(false)
-  const [promoteConfirmUser, setPromoteConfirmUser] = useState<User | null>(null)
+  const [promoteConfirmUser, setPromoteConfirmUser] = useState<UserListItem | null>(null)
   const [promoteLoading, setPromoteLoading] = useState(false)
 
-  // Solo OWNER/ADMIN pueden promover cajeros a admin
   // Promover crea un administrador: solo el owner.
   const canPromote = role === UserRole.OWNER
+  const roleFilters = ROLE_FILTERS_BY_VIEWER[role ?? ''] ?? []
 
-  const debouncedSearch = useDebounce(searchTerm, 300)
-  const searchQuery = debouncedSearch.length >= 3 ? debouncedSearch : ""
+  const debouncedSearch = useDebounce(searchTerm.trim(), 300)
+  const searchQuery = debouncedSearch.length >= 2 ? debouncedSearch : ""
 
+  const { users, total, loading, hasMore, error, loadMore, reload, patchUser } = useUserList({
+    role: roleFilter === 'ALL' ? undefined : roleFilter,
+    search: searchQuery || undefined,
+  })
+
+  // El árbol trae todo el subárbol: solo se pide al abrir esa vista.
   const { getUserTree } = useUsers({ autoLoad: false })
-
-  const [allDescendants, setAllDescendants] = useState<UserWithBalance[]>([])
   const [userTree, setUserTree] = useState<UserTreeNode | null>(null)
   const [loadingTree, setLoadingTree] = useState(false)
-
-  useEffect(() => { setCurrentPage(1) }, [searchQuery])
-
   const loadTree = useCallback(async () => {
     setLoadingTree(true)
     try {
       const response = await getUserTree()
-      if (response.success && response.data) {
-        const tree = response.data as unknown as UserTreeNode
-        setUserTree(tree)
-        setAllDescendants(tree.children.flatMap(flattenTreeNode))
-      }
+      if (response.success && response.data) setUserTree(response.data as unknown as UserTreeNode)
     } catch (error) {
       console.error('Error loading user tree:', error)
     } finally {
@@ -267,14 +152,40 @@ function UsersPageContent() {
     }
   }, [getUserTree])
 
-  useEffect(() => { loadTree() }, [loadTree])
+  useEffect(() => {
+    if (viewMode === 'tree') loadTree()
+    else setUserTree(null)
+  }, [viewMode, loadTree])
 
   useEffect(() => {
     if (searchParams.get('refresh') === 'true') {
-      loadTree()
+      reload()
       router.replace('/admin/users')
     }
-  }, [searchParams, loadTree, router])
+  }, [searchParams, reload, router])
+
+  // Scroll infinito: al ver el final de la lista se pide la página siguiente.
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el || viewMode !== 'table') return
+    const observer = new IntersectionObserver(
+      entries => { if (entries[0]?.isIntersecting) loadMore() },
+      { rootMargin: '400px 0px' }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [loadMore, viewMode, users.length])
+
+  // Tras operar con fichas solo se refresca el saldo de ese usuario.
+  const refreshBalance = useCallback(async (userId: string) => {
+    try {
+      const res = await apiService.get<{ balance: Balance }>(`/chips/balance/${userId}`)
+      if (res.success && res.data?.balance) patchUser(userId, { chipBalance: res.data.balance.chipBalance ?? 0 })
+    } catch {
+      // El saldo se corrige en la próxima carga.
+    }
+  }, [patchUser])
 
   const handleConfirmBlock = async () => {
     if (!blockConfirmUser) return
@@ -285,7 +196,7 @@ function UsersPageContent() {
       const response = await apiService.post(endpoint, {})
       if (response.success) {
         toast({ title: isBlocked ? "Usuario desbloqueado" : "Usuario bloqueado", description: `${blockConfirmUser.username} fue ${isBlocked ? 'desbloqueado' : 'bloqueado'} correctamente` })
-        loadTree()
+        patchUser(blockConfirmUser.id, { status: isBlocked ? UserStatus.ACTIVE : UserStatus.BLOCKED })
       } else {
         toast({ variant: "destructive", title: "Error", description: response.error?.message || "No se pudo cambiar el estado" })
       }
@@ -304,7 +215,7 @@ function UsersPageContent() {
       const response = await apiService.post(`/users/${promoteConfirmUser.id}/promote`, {})
       if (response.success) {
         toast({ title: "Usuario promovido", description: `${promoteConfirmUser.username} ahora es administrador. Deberá iniciar sesión nuevamente.` })
-        loadTree()
+        reload()
       } else {
         toast({ variant: "destructive", title: "Error", description: response.error?.message || "No se pudo promover el usuario" })
       }
@@ -321,44 +232,13 @@ function UsersPageContent() {
     return ROUTER.CREATE_USER
   }
 
-  const filteredUsers = searchQuery
-    ? allDescendants.filter(u =>
-        u.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        [u.firstName, u.lastName].filter(Boolean).join(' ').toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : allDescendants
-
-  const paginatedUsers = filteredUsers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
-  const totalPages = Math.ceil(filteredUsers.length / ITEMS_PER_PAGE)
-
-  const rootUsers = paginatedUsers.filter(u => !paginatedUsers.some(p => p.id === u.parentUserId))
-
   const handleEditUser = (userId: string) => router.push(`${ROUTER.EDIT_USER}?id=${userId}`)
-  const handleWallet = (user: User) => { setSelectedUser(user); setDialogType('wallet') }
-  const handleMovements = (user: User) => { setSelectedUser(user); setDialogType('movements') }
-  const handleResetPassword = (user: User) => { setSelectedUser(user); setDialogType('reset-password') }
-  const handleViewDetail = (user: User) => { setSelectedUser(user); setDialogType('detail') }
+  const handleWallet = (user: UserListItem) => { setSelectedUser(user); setDialogType('wallet') }
+  const handleMovements = (user: UserListItem) => { setSelectedUser(user); setDialogType('movements') }
+  const handleResetPassword = (user: UserListItem) => { setSelectedUser(user); setDialogType('reset-password') }
+  const handleViewDetail = (user: UserListItem) => { setSelectedUser(user); setDialogType('detail') }
   const handleCloseDialog = () => { setSelectedUser(null); setDialogType(null) }
-  const handleToggleBlock = (user: User) => setBlockConfirmUser(user)
-
-  const sharedRowProps = {
-    canPromote,
-    onEdit: handleEditUser,
-    onWallet: handleWallet,
-    onMovements: handleMovements,
-    onPromote: (user: User) => setPromoteConfirmUser(user),
-    onResetPassword: handleResetPassword,
-    onViewDetail: handleViewDetail,
-    onToggleBlock: handleToggleBlock,
-  }
-
-  if (loadingTree && allDescendants.length === 0) {
-    return (
-      <DashboardLayout title="Lista de Usuarios">
-        <div className="text-center py-8 text-muted-foreground">Cargando usuarios...</div>
-      </DashboardLayout>
-    )
-  }
+  const handleToggleBlock = (user: UserListItem) => setBlockConfirmUser(user)
 
   return (
     <DashboardLayout title="Lista de Usuarios">
@@ -368,10 +248,11 @@ function UsersPageContent() {
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
             <Input
-              placeholder="Buscar usuarios (min. 3 caracteres)..."
+              placeholder="Buscar por usuario, nombre o email (min. 2 caracteres)..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
+              disabled={viewMode === 'tree'}
             />
           </div>
 
@@ -390,86 +271,155 @@ function UsersPageContent() {
             <span className="sm:hidden">Nuevo</span>
           </Button>
         </div>
+
+        {viewMode === 'table' && roleFilters.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {(['ALL', ...roleFilters] as const).map(r => (
+              <Button
+                key={r}
+                variant={roleFilter === r ? 'default' : 'outline'}
+                size="sm"
+                className="h-8 rounded-full"
+                onClick={() => setRoleFilter(r)}
+              >
+                {r === 'ALL' ? 'Todos' : ROLE_FILTER_LABELS[r]}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
 
       {viewMode === 'table' ? (
-        <Card className="overflow-hidden">
-          {/* Mobile: single-column list — info arriba, acciones en su propia fila */}
-          <div className="md:hidden divide-y">
-            {paginatedUsers.map(user => (
-              <div key={user.id} className="px-3 py-3 space-y-2">
-                <div className="flex items-start justify-between gap-3">
-                  <button className="text-left min-w-0" onClick={() => handleViewDetail(user)}>
+        <>
+          <Card className="overflow-hidden">
+            {/* Mobile: single-column list — info arriba, acciones en su propia fila */}
+            <div className="md:hidden divide-y">
+              {users.map(user => (
+                <div key={user.id} className="px-3 py-3 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <button className="text-left min-w-0" onClick={() => handleViewDetail(user)}>
+                      <div className="font-semibold text-blue-500 text-sm truncate">{user.username}</div>
+                      {(user.firstName || user.lastName) && (
+                        <div className="text-xs text-muted-foreground truncate">
+                          {[user.firstName, user.lastName].filter(Boolean).join(' ')}
+                        </div>
+                      )}
+                      <div className="flex gap-1 flex-wrap mt-1">
+                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">{roleLabel(user.role)}</Badge>
+                        <Badge variant={user.status === UserStatus.ACTIVE ? "default" : "secondary"} className="text-[10px] px-1.5 py-0 h-4">
+                          {statusLabel(user.status)}
+                        </Badge>
+                      </div>
+                      {user.parentUsername && (
+                        <div className="text-[10px] text-muted-foreground mt-1">De: {user.parentUsername}</div>
+                      )}
+                    </button>
+                    <div className="text-right shrink-0">
+                      <div className="text-sm font-semibold text-green-600 tabular-nums">${formatChips(user.chipBalance)}</div>
+                      <div className="text-[10px] text-muted-foreground mt-0.5">Reg: {formatDate(user.createdAt)}</div>
+                    </div>
+                  </div>
+                  <ActionButtons
+                    user={user}
+                    canPromote={canPromote}
+                    onEdit={handleEditUser}
+                    onWallet={handleWallet}
+                    onMovements={handleMovements}
+                    onPromote={setPromoteConfirmUser}
+                    onResetPassword={handleResetPassword}
+                    onToggleBlock={handleToggleBlock}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop header */}
+            <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-3 border-b bg-muted/30 text-sm font-medium text-muted-foreground">
+              <div className="col-span-2">Usuario</div>
+              <div className="col-span-1">Rol</div>
+              <div className="col-span-1">Estado</div>
+              <div className="col-span-1">Saldo</div>
+              <div className="col-span-1">Depende de</div>
+              <div className="col-span-1">Registro</div>
+              <div className="col-span-2">Última Conexión</div>
+              <div className="col-span-3">Acciones</div>
+            </div>
+
+            <div className="hidden md:block">
+              {users.map(user => (
+                <div key={user.id} className="grid grid-cols-12 gap-3 px-4 py-3 items-center transition-colors hover:bg-muted/40 border-b last:border-b-0">
+                  <button onClick={() => handleViewDetail(user)} className="col-span-2 text-left min-w-0">
                     <div className="font-semibold text-blue-500 text-sm truncate">{user.username}</div>
                     {(user.firstName || user.lastName) && (
                       <div className="text-xs text-muted-foreground truncate">
                         {[user.firstName, user.lastName].filter(Boolean).join(' ')}
                       </div>
                     )}
-                    <div className="flex gap-1 flex-wrap mt-1">
-                      <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">{roleLabel(user.role)}</Badge>
-                      <Badge variant={user.status === UserStatus.ACTIVE ? "default" : "secondary"} className="text-[10px] px-1.5 py-0 h-4">
-                        {statusLabel(user.status)}
-                      </Badge>
-                    </div>
                   </button>
-                  <div className="text-right shrink-0">
-                    <div className="text-sm font-semibold text-green-600 tabular-nums">${formatChips(user.chipBalance)}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">Reg: {formatDate(user.createdAt)}</div>
+                  <div className="col-span-1">
+                    <Badge variant="outline" className="text-xs whitespace-nowrap">{roleLabel(user.role)}</Badge>
+                  </div>
+                  <div className="col-span-1">
+                    <Badge variant={user.status === UserStatus.ACTIVE ? "default" : "secondary"} className="text-xs">
+                      {statusLabel(user.status)}
+                    </Badge>
+                  </div>
+                  <div className="col-span-1 text-sm font-semibold text-green-600 tabular-nums truncate" title={`$${formatChips(user.chipBalance)}`}>
+                    ${formatChips(user.chipBalance)}
+                  </div>
+                  <div className="col-span-1 text-sm text-muted-foreground truncate" title={user.parentUsername ?? undefined}>
+                    {user.parentUsername ?? '-'}
+                  </div>
+                  <div className="col-span-1 text-sm text-muted-foreground">{formatDate(user.createdAt)}</div>
+                  <div className="col-span-2 text-sm text-muted-foreground">{formatDate(user.lastConnection, true)}</div>
+                  <div className="col-span-3">
+                    <ActionButtons
+                      user={user}
+                      canPromote={canPromote}
+                      onEdit={handleEditUser}
+                      onWallet={handleWallet}
+                      onMovements={handleMovements}
+                      onPromote={setPromoteConfirmUser}
+                      onResetPassword={handleResetPassword}
+                      onToggleBlock={handleToggleBlock}
+                    />
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <Button variant="outline" size="icon" className="h-8 w-8 text-yellow-600 border-yellow-300 hover:bg-yellow-50" onClick={() => handleWallet(user)} title="Fichas">
-                    <DollarSign className="h-4 w-4" />
-                  </Button>
-                  <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleMovements(user)} title="Movimientos">
-                    <History className="h-4 w-4" />
-                  </Button>
-                  {canPromote && user.role === UserRole.CASHIER && (
-                    <Button variant="outline" size="icon" className="h-8 w-8 text-blue-600 border-blue-300" onClick={() => setPromoteConfirmUser(user)} title="Promover a Admin">
-                      <UserCog className="h-4 w-4" />
-                    </Button>
-                  )}
-                  <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleResetPassword(user)} title="Contraseña">
-                    <Key className="h-4 w-4" />
-                  </Button>
-                  <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleEditUser(user.id)} title="Editar">
-                    <Edit className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="outline" size="icon"
-                    className={cn("h-8 w-8 ml-auto", user.status === UserStatus.BLOCKED ? "text-green-600 border-green-300" : "text-red-600 border-red-300")}
-                    onClick={() => handleToggleBlock(user)}
-                    title={user.status === UserStatus.BLOCKED ? "Desbloquear" : "Bloquear"}
-                  >
-                    {user.status === UserStatus.BLOCKED ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-                  </Button>
-                </div>
+              ))}
+            </div>
+
+            {users.length === 0 && !loading && !error && (
+              <div className="p-8 text-center text-muted-foreground">
+                No se encontraron usuarios{searchQuery || roleFilter !== 'ALL' ? " con estos filtros" : ""}.
               </div>
-            ))}
-          </div>
+            )}
+          </Card>
 
-          {/* Desktop header */}
-          <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-3 border-b bg-muted/30 text-sm font-medium text-muted-foreground">
-            <div className="col-span-2">Usuario</div>
-            <div className="col-span-1">Rol</div>
-            <div className="col-span-1">Estado</div>
-            <div className="col-span-1">Saldo</div>
-            <div className="col-span-2">Registro</div>
-            <div className="col-span-2">Última Conexión</div>
-            <div className="col-span-3">Acciones</div>
+          <div ref={sentinelRef} className="h-px" />
+          <div className="flex flex-col items-center gap-2 py-4 text-sm text-muted-foreground">
+            {loading && (
+              <div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Cargando usuarios...</div>
+            )}
+            {error && (
+              <div className="flex items-center gap-2">
+                <span className="text-destructive">{error}</span>
+                <Button variant="outline" size="sm" onClick={() => reload()}>Reintentar</Button>
+              </div>
+            )}
+            {!loading && !error && users.length > 0 && (
+              <span>
+                {users.length} de {total} usuarios
+                {hasMore && (
+                  <Button variant="link" size="sm" className="ml-1 h-auto p-0" onClick={loadMore}>Cargar más</Button>
+                )}
+              </span>
+            )}
           </div>
-
-          <div className="hidden md:block">
-            {rootUsers.map(user => (
-              <CollapsibleRow key={user.id} user={user} level={0} allUsers={paginatedUsers} {...sharedRowProps} />
-            ))}
-          </div>
-        </Card>
+        </>
       ) : (
         <Card>
           <CardContent className="p-4">
-            {loadingTree ? (
+            {loadingTree || !userTree ? (
               <div className="text-center py-8 text-muted-foreground">Cargando árbol de usuarios...</div>
             ) : (
               <UserTreeView tree={userTree} onEditUser={handleEditUser} onViewProfile={(id) => router.push(`${ROUTER.ADMIN_USERS}/${id}`)} />
@@ -478,37 +428,9 @@ function UsersPageContent() {
         </Card>
       )}
 
-      {/* Pagination */}
-      {viewMode === 'table' && totalPages > 1 && (
-        <div className="flex items-center justify-between mt-5">
-          <p className="text-sm text-muted-foreground">
-            {filteredUsers.length} de {allDescendants.length} usuarios
-          </p>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage <= 1}>
-              <ChevronLeft className="h-4 w-4" />Anterior
-            </Button>
-            <span className="text-sm px-2">
-              {currentPage} / {totalPages}
-            </span>
-            <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}>
-              Siguiente<ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {allDescendants.length === 0 && !loadingTree && (
-        <Card>
-          <CardContent className="p-8 text-center text-muted-foreground">
-            No se encontraron usuarios{searchQuery ? " que coincidan con la búsqueda" : ""}.
-          </CardContent>
-        </Card>
-      )}
-
       {selectedUser && dialogType === 'wallet' && (
         <ChipLoadDialog preselectedUser={selectedUser} open={true}
-          onOpenChange={open => { if (!open) handleCloseDialog() }} onSuccess={() => loadTree()} />
+          onOpenChange={open => { if (!open) handleCloseDialog() }} onSuccess={() => refreshBalance(selectedUser.id)} />
       )}
       {selectedUser && dialogType === 'movements' && (
         <MovementsHistoryDialog user={selectedUser} open={true}
@@ -516,11 +438,11 @@ function UsersPageContent() {
       )}
       {selectedUser && dialogType === 'reset-password' && (
         <ResetPasswordDialog user={selectedUser} open={true}
-          onOpenChange={open => { if (!open) handleCloseDialog() }} onSuccess={() => loadTree()} />
+          onOpenChange={open => { if (!open) handleCloseDialog() }} />
       )}
       {selectedUser && dialogType === 'detail' && (
         <UserDetailDialog user={selectedUser} open={true}
-          onOpenChange={open => { if (!open) handleCloseDialog() }} onOperationSuccess={() => loadTree()} />
+          onOpenChange={open => { if (!open) handleCloseDialog() }} onOperationSuccess={() => refreshBalance(selectedUser.id)} />
       )}
 
       <AlertDialog open={!!promoteConfirmUser} onOpenChange={open => { if (!open) setPromoteConfirmUser(null) }}>

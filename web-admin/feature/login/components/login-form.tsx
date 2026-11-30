@@ -36,7 +36,7 @@ const LoginForm = () => {
         <FlexCol className="w-full gap-4 sm:gap-6">
           <FlexCol className="gap-1 w-full justify-center items-center text-center">
             <img
-              src="/ArenaBet.svg"
+              src="/ArenaBet.webp"
               alt="Logo"
               className="h-20 w-auto mx-auto mb-1"
               onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}

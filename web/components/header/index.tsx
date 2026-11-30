@@ -86,7 +86,7 @@ const HeaderIndex = () => {
                     </Button>
                     <button onClick={() => router.push('/')} className="flex items-center">
                         <img
-                            src="/ArenaBet.svg"
+                            src="/ArenaBet.webp"
                             alt="Logo"
                             className="h-16 w-auto max-w-[220px] origin-left scale-150"
                             onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
@@ -183,7 +183,7 @@ const HeaderIndex = () => {
                                 aria-label="Ir al inicio"
                                 className="flex items-center"
                             >
-                                <img src="/ArenaBet.svg" alt="Logo" className="h-10 w-auto max-w-[160px]" />
+                                <img src="/ArenaBet.webp" alt="Logo" className="h-10 w-auto max-w-[160px]" />
                             </button>
                         </div>
 

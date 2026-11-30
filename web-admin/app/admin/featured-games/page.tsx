@@ -74,7 +74,7 @@ function FeaturedRow({
       </button>
       <div className="w-9 h-9 rounded overflow-hidden bg-muted flex items-center justify-center shrink-0">
         {item.game?.defaultLogo ? (
-          <img src={item.game.defaultLogo} alt={item.game.name} className="w-full h-full object-cover" />
+          <img loading="lazy" decoding="async" src={item.game.defaultLogo} alt={item.game.name} className="w-full h-full object-cover" />
         ) : (
           <Gamepad2 className="h-4 w-4 text-muted-foreground/50" />
         )}
@@ -107,7 +107,7 @@ function FeaturedRowOverlay({ item }: { item: FeaturedGameWithGame }) {
       </div>
       <div className="w-9 h-9 rounded overflow-hidden bg-muted flex items-center justify-center shrink-0">
         {item.game?.defaultLogo ? (
-          <img src={item.game.defaultLogo} alt={item.game.name} className="w-full h-full object-cover" />
+          <img loading="lazy" decoding="async" src={item.game.defaultLogo} alt={item.game.name} className="w-full h-full object-cover" />
         ) : (
           <Gamepad2 className="h-4 w-4 text-muted-foreground/50" />
         )}
@@ -182,7 +182,7 @@ function AddGameDialog({
                 >
                   <div className="w-8 h-8 rounded overflow-hidden bg-muted flex items-center justify-center shrink-0">
                     {game.defaultLogo ? (
-                      <img src={game.defaultLogo} alt={game.name} className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={game.defaultLogo} alt={game.name} className="w-full h-full object-cover" />
                     ) : (
                       <Gamepad2 className="h-3.5 w-3.5 text-muted-foreground/50" />
                     )}

@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { ApiResponseBuilder, SUCCESS_MESSAGES, UserRole } from 'helper';
+import { ApiResponseBuilder, SUCCESS_MESSAGES, UserRole, UserListQuery } from 'helper';
 import { usersDomain } from './users.domain';
 
 export class UsersController {
@@ -515,6 +515,35 @@ export class UsersController {
       }
       const stats = await usersDomain.getUserStats(req.user.userId);
       return res.json(ApiResponseBuilder.success(stats));
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  /**
+   * @swagger
+   * /api/users/me/list:
+   *   get:
+   *     summary: Paginated users of the requester's subtree (backoffice list)
+   *     tags: [Users]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - { in: query, name: page, schema: { type: integer, default: 1 } }
+   *       - { in: query, name: limit, schema: { type: integer, default: 25, maximum: 50 } }
+   *       - { in: query, name: role, schema: { type: string, enum: [ADMIN, CASHIER, PLAYER] } }
+   *       - { in: query, name: search, schema: { type: string }, description: Min 2 characters }
+   *     responses:
+   *       200:
+   *         description: Page of users with chipBalance and parentUsername
+   */
+  async listMine(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.user) {
+        return res.status(401).json(ApiResponseBuilder.error('UNAUTHORIZED', 'Authentication required'));
+      }
+      const result = await usersDomain.listDescendants(req.user.userId, req.query as unknown as UserListQuery);
+      return res.json(ApiResponseBuilder.paginated(result.users, result.page, result.limit, result.total));
     } catch (error) {
       return next(error);
     }

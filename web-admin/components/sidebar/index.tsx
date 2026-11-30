@@ -45,7 +45,7 @@ export function Sidebar({ className }: SidebarProps) {
     >
       {/* Logo */}
       <div className="flex h-16 items-center border-b px-6">
-        <img src="/ArenaBet.svg" alt="Logo" className="h-12 w-auto max-w-[180px]" />
+        <img src="/ArenaBet.webp" alt="Logo" className="h-12 w-auto max-w-[180px]" />
       </div>
 
    

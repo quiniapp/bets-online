@@ -15,7 +15,7 @@ const LoaderPage = ({ text = "Cargando..." }: LoaderPageProps) => {
       <ParticleBackground />
       <div className="relative z-10 flex flex-col items-center gap-6 px-6">
         <img
-          src="/ArenaBet.svg"
+          src="/ArenaBet.webp"
           alt="ArenaBet"
           draggable={false}
           className="arena-logo-zoom h-48 w-auto max-w-[78vw] select-none drop-shadow-[0_0_30px_rgba(125, 249, 255, 0.45)] sm:h-64"

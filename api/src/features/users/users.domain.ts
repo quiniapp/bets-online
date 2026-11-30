@@ -6,6 +6,7 @@ import {
   UserRole,
   UserStatus,
   UserTreeNode,
+  UserListItem,
   ErrorCode,
   canManageUser
 } from 'helper';
@@ -23,6 +24,13 @@ import { cashierAccountsRepository } from '../cashier-accounts/cashier-accounts.
 // Solo el cajero cobra comisión por venta de fichas. El admin no: compra las
 // fichas al owner a precio diferencial (admin-chip-purchases) y se las vende a sus cajeros.
 const COMMISSION_ROLES: UserRole[] = [UserRole.CASHIER];
+
+/** Roles each requester may list/search below them. */
+const LIST_ROLES_BY_REQUESTER: Partial<Record<UserRole, UserRole[]>> = {
+  [UserRole.OWNER]: [UserRole.ADMIN, UserRole.CASHIER, UserRole.PLAYER],
+  [UserRole.ADMIN]: [UserRole.CASHIER, UserRole.PLAYER],
+  [UserRole.CASHIER]: [UserRole.PLAYER],
+};
 
 export class UsersDomain {
   async createUser(
@@ -143,16 +151,37 @@ export class UsersDomain {
     const requester = await usersRepository.findById(requesterId);
     if (!requester) throw new AppError(404, ErrorCode.NOT_FOUND, 'User not found');
 
-    const allowedByRole: Record<string, UserRole[]> = {
-      [UserRole.OWNER]: [UserRole.ADMIN, UserRole.CASHIER, UserRole.PLAYER],
-      [UserRole.ADMIN]: [UserRole.CASHIER, UserRole.PLAYER],
-      [UserRole.CASHIER]: [UserRole.PLAYER],
-    };
-    const allowed = allowedByRole[requester.role] ?? [];
+    const allowed = LIST_ROLES_BY_REQUESTER[requester.role] ?? [];
     const filteredRoles = roles.length > 0 ? roles.filter(r => allowed.includes(r)) : allowed;
     if (filteredRoles.length === 0) return [];
 
     return usersRepository.searchDescendants(requesterId, search, filteredRoles, limit);
+  }
+
+  /**
+   * Paginated users list of the backoffice. Owner filters admins, cashiers and
+   * players; admin cashiers and players; cashier only players. A role outside
+   * what the requester may see yields an empty page.
+   */
+  async listDescendants(
+    requesterId: string,
+    query: { page: number; limit: number; role?: UserRole; search?: string }
+  ): Promise<{ users: UserListItem[]; total: number; page: number; limit: number }> {
+    const requester = await usersRepository.findById(requesterId);
+    if (!requester) throw new AppError(404, ErrorCode.NOT_FOUND, 'User not found');
+
+    const allowed = LIST_ROLES_BY_REQUESTER[requester.role] ?? [];
+    const roles = query.role ? allowed.filter(r => r === query.role) : allowed;
+    const search = query.search && query.search.length >= 2 ? query.search : undefined;
+
+    const { users, total } = await usersRepository.listDescendantsPage(requesterId, {
+      roles,
+      search,
+      page: query.page,
+      limit: query.limit,
+      wholeTree: requester.role === UserRole.OWNER
+    });
+    return { users, total, page: query.page, limit: query.limit };
   }
 
   async getUserById(requesterId: string, userId: string): Promise<User> {

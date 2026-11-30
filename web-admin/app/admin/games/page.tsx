@@ -321,7 +321,7 @@ export default function AdminGames() {
                   />
                   <div className="h-11 w-11 rounded-md overflow-hidden bg-muted flex items-center justify-center shrink-0">
                     {logo ? (
-                      <img src={logo} alt={game.name} className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={logo} alt={game.name} className="w-full h-full object-cover" />
                     ) : (
                       <Gamepad2 className="h-5 w-5 text-muted-foreground/40" />
                     )}
@@ -414,7 +414,7 @@ export default function AdminGames() {
                         <div className="flex items-center gap-3">
                           <div className="w-11 h-11 rounded-md overflow-hidden bg-muted flex items-center justify-center shrink-0">
                             {logo ? (
-                              <img src={logo} alt={game.name} className="w-full h-full object-cover" />
+                              <img loading="lazy" decoding="async" src={logo} alt={game.name} className="w-full h-full object-cover" />
                             ) : (
                               <Gamepad2 className="h-5 w-5 text-muted-foreground/50" />
                             )}
