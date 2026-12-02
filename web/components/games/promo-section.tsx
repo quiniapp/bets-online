@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { Flame, Play } from "lucide-react"
+import { Play } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { apiService } from "@/services/api.service"
 import ROUTER from "@/routes"
@@ -44,7 +44,6 @@ export function PromoSection() {
     return (
       <div className="w-full px-4 py-2">
         <div className="mx-auto max-w-7xl">
-          <div className="h-5 w-40 bg-accent animate-pulse rounded mb-3" />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
             {[...Array(5)].map((_, i) => (
               <div key={i} className="aspect-[2.4/1] bg-accent animate-pulse rounded-xl" />
@@ -60,10 +59,6 @@ export function PromoSection() {
   return (
     <div className="w-full px-4 py-2">
       <div className="mx-auto max-w-7xl">
-      <div className="flex items-center gap-2 mb-3">
-        <Flame className="h-5 w-5 text-primary" />
-        <span className="font-bold text-lg uppercase">Promociones</span>
-      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
         {items.slice(0, 8).map(banner => (
           <button

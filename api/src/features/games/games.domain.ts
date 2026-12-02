@@ -152,6 +152,10 @@ export class GamesDomain {
     return gamesRepository.findRecentlyPlayedByUser(userId, limit);
   }
 
+  async getGamesByIds(ids: string[], activeOnly: boolean = false): Promise<Game[]> {
+    return gamesRepository.findByIds(ids, activeOnly);
+  }
+
   /**
    * Get game by ID
    */

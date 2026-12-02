@@ -7,7 +7,9 @@ import type {
   UpdateCasinoSettingsDto,
   LobbySlot,
   FooterLink,
+  ChristmasPromo,
 } from 'helper';
+import { DEFAULT_CHRISTMAS_PROMO_TITLE } from 'helper';
 
 const DEFAULT_HEADER_CATEGORIES = [
   'videoSlots', 'LiveGames', 'CrashGame', 'Roulette', 'Blackjack',
@@ -27,6 +29,21 @@ const DEFAULT_FOOTER_LINKS: FooterLink[] = [
   { id: '3', label: 'Contacto', href: '/contacto', visible: true },
 ];
 
+const defaultChristmasPromo = (): ChristmasPromo => ({
+  enabled: false,
+  title: DEFAULT_CHRISTMAS_PROMO_TITLE,
+  gameIds: [],
+});
+
+function normalizeChristmasPromo(value: unknown): ChristmasPromo {
+  const v = (value ?? {}) as Partial<ChristmasPromo>;
+  return {
+    enabled: v.enabled === true,
+    title: typeof v.title === 'string' && v.title.trim() ? v.title : DEFAULT_CHRISTMAS_PROMO_TITLE,
+    gameIds: Array.isArray(v.gameIds) ? v.gameIds.filter(id => typeof id === 'string') : [],
+  };
+}
+
 const CASINO_THEMES = ['light', 'dark', 'casino', 'custom'] as const;
 
 // Guards against an unexpected value in the DB (or a future column default) so the
@@ -44,6 +61,7 @@ function mapToSettings(model: CasinoSettingsModel): CasinoSettings {
     lobbySlots: plain.lobbySlots,
     footerLinks: plain.footerLinks,
     bottomNavItems: plain.bottomNavItems ?? [],
+    christmasPromo: normalizeChristmasPromo(plain.christmasPromo),
     theme: normalizeTheme(plain.theme),
     themeConfig: (plain.themeConfig as CasinoThemeConfig | null) ?? null,
     savedThemes: (plain.savedThemes as SavedCustomTheme[]) ?? [],
@@ -63,6 +81,7 @@ export class CasinoSettingsRepository {
         lobbySlots: DEFAULT_LOBBY_SLOTS,
         footerLinks: DEFAULT_FOOTER_LINKS,
         bottomNavItems: [],
+        christmasPromo: defaultChristmasPromo(),
         theme: 'dark',
         themeConfig: null,
         savedThemes: [],
@@ -81,6 +100,7 @@ export class CasinoSettingsRepository {
       lobbySlots: patch.lobbySlots ?? current.lobbySlots,
       footerLinks: patch.footerLinks ?? current.footerLinks,
       bottomNavItems: patch.bottomNavItems ?? current.bottomNavItems,
+      christmasPromo: patch.christmasPromo ?? current.christmasPromo,
       theme: normalizeTheme(patch.theme ?? current.theme),
       themeConfig: patch.themeConfig ?? current.themeConfig,
       savedThemes: patch.savedThemes ?? current.savedThemes,
