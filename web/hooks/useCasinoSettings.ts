@@ -63,6 +63,7 @@ export function useCasinoSettings() {
     lobbySlots: settings?.lobbySlots ?? [],
     footerLinks: settings?.footerLinks ?? [],
     bottomNavItems: settings?.bottomNavItems ?? [],
+    christmasPromo: settings?.christmasPromo ?? null,
     loading,
   };
 }

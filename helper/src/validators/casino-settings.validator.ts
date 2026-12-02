@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_BOTTOM_NAV_VISIBLE, MAX_LOBBY_SLOTS, THEME_TOKEN_NAMES } from '../constants';
+import { MAX_BOTTOM_NAV_VISIBLE, MAX_CHRISTMAS_PROMO_GAMES, MAX_LOBBY_SLOTS, THEME_TOKEN_NAMES } from '../constants';
 
 const cssColorSchema = z
   .string()
@@ -68,6 +68,15 @@ const bottomNavItemSchema = z.object({
   visible: z.boolean(),
 });
 
+const christmasPromoSchema = z.object({
+  enabled: z.boolean(),
+  title: z.string().trim().min(1).max(60),
+  gameIds: z
+    .array(z.string().uuid())
+    .max(MAX_CHRISTMAS_PROMO_GAMES)
+    .refine(ids => new Set(ids).size === ids.length, { message: 'Duplicate game in christmasPromo' }),
+});
+
 /**
  * PATCH /settings/casino body. Every field optional; shapes stay permissive
  * enough for the current admin payloads.
@@ -80,6 +89,7 @@ export const updateCasinoSettingsSchema = z.object({
   themeConfig: themeConfigSchema.optional(),
   savedThemes: z.array(savedCustomThemeSchema).max(30).optional(),
   activeThemeId: z.string().min(1).max(64).nullable().optional(),
+  christmasPromo: christmasPromoSchema.optional(),
   bottomNavItems: z
     .array(bottomNavItemSchema)
     .max(20)

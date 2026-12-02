@@ -1,6 +1,6 @@
 import { DataTypes, Model } from 'sequelize';
 import { sequelize } from '../../config/sequelize';
-import type { LobbySlot, FooterLink, BottomNavItem } from 'helper';
+import type { LobbySlot, FooterLink, BottomNavItem, ChristmasPromo } from 'helper';
 
 export class CasinoSettingsModel extends Model {
   declare id: string;
@@ -9,6 +9,7 @@ export class CasinoSettingsModel extends Model {
   declare lobbySlots: LobbySlot[];
   declare footerLinks: FooterLink[];
   declare bottomNavItems: BottomNavItem[];
+  declare christmasPromo: ChristmasPromo | null;
   declare theme: string;
   declare themeConfig: object | null;
   declare savedThemes: object[];
@@ -58,6 +59,12 @@ CasinoSettingsModel.init(
       allowNull: false,
       defaultValue: [],
       field: 'bottom_nav_items'
+    },
+    christmasPromo: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: { enabled: false, title: 'Especial Navidad', gameIds: [] },
+      field: 'christmas_promo'
     },
     theme: {
       type: DataTypes.STRING(20),

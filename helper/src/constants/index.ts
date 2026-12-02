@@ -48,6 +48,8 @@ export const LOBBY_SECTION_LIMIT = 16;
  */
 export const MAX_LOBBY_SLOTS = 10;
 export const MAX_BOTTOM_NAV_VISIBLE = 6;
+export const MAX_CHRISTMAS_PROMO_GAMES = LOBBY_SECTION_LIMIT;
+export const DEFAULT_CHRISTMAS_PROMO_TITLE = 'Especial Navidad';
 
 /**
  * CSS custom properties a generated ("custom") theme may override. The names are

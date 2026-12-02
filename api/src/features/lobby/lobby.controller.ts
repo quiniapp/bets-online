@@ -17,7 +17,7 @@ export class LobbyController {
    * @swagger
    * /api/lobby:
    *   get:
-   *     summary: Aggregated public lobby payload (settings, types, providers, featured, slot sections)
+   *     summary: Aggregated public lobby payload (settings, types, providers, featured, slot sections, christmas games)
    *     tags: [Lobby]
    *     responses:
    *       200:
@@ -54,7 +54,10 @@ export class LobbyController {
         types,
         providers,
         featured: stripFeaturedRtp(featured),
-        slots
+        slots,
+        christmasGames: settings.christmasPromo.enabled
+          ? (await gamesDomain.getGamesByIds(settings.christmasPromo.gameIds, true)).map(stripRtp)
+          : []
       };
 
       setPublicCache(req, res, 60);

@@ -1059,6 +1059,16 @@ export interface BottomNavItem {
   visible: boolean
 }
 
+/**
+ * Seasonal Christmas section of the players' home (between the providers bar
+ * and "Últimos juegos"). gameIds keeps the admin's order.
+ */
+export interface ChristmasPromo {
+  enabled: boolean
+  title: string
+  gameIds: string[]
+}
+
 export type CasinoThemeId = 'light' | 'dark' | 'casino' | 'custom'
 
 /**
@@ -1112,6 +1122,7 @@ export interface CasinoSettings {
   lobbySlots: LobbySlot[]
   footerLinks: FooterLink[]
   bottomNavItems: BottomNavItem[]
+  christmasPromo: ChristmasPromo
   theme: CasinoThemeId
   themeConfig: CasinoThemeConfig | null
   savedThemes: SavedCustomTheme[]
@@ -1124,6 +1135,7 @@ export interface UpdateCasinoSettingsDto {
   lobbySlots?: LobbySlot[]
   footerLinks?: FooterLink[]
   bottomNavItems?: BottomNavItem[]
+  christmasPromo?: ChristmasPromo
   theme?: CasinoThemeId
   themeConfig?: CasinoThemeConfig
   savedThemes?: SavedCustomTheme[]
@@ -1147,6 +1159,8 @@ export interface LobbyData {
   providers: Provider[]
   featured: FeaturedGameWithGame[]
   slots: LobbySlotGames[]
+  /** Active games of the Christmas section, in order; empty when it is disabled */
+  christmasGames: Game[]
 }
 
 /**

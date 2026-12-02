@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { ApiResponseBuilder } from 'helper';
+import { ApiResponseBuilder, UserRole } from 'helper';
 import { settingsDomain } from './settings.domain';
+import { gamesDomain } from '../games/games.domain';
 
 export class SettingsController {
   async getCasino(req: Request, res: Response, next: NextFunction) {
@@ -10,6 +11,18 @@ export class SettingsController {
       // at any time. The in-memory casinoSettingsMemCache on the server is enough.
       res.setHeader('Cache-Control', 'no-store');
       return res.json(ApiResponseBuilder.success(settings));
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  /** Games of the Christmas section (inactive ones included) for the admin editor. */
+  async getChristmasGames(req: Request, res: Response, next: NextFunction) {
+    try {
+      const settings = await settingsDomain.getCasinoSettings(req.user?.userId);
+      const games = await gamesDomain.getGamesByIds(settings.christmasPromo.gameIds);
+      const isOwner = req.user?.role === UserRole.OWNER;
+      return res.json(ApiResponseBuilder.success(isOwner ? games : games.map(g => ({ ...g, rtp: undefined }))));
     } catch (error) {
       return next(error);
     }

@@ -315,3 +315,75 @@ button.bg-accent:hover,
 .arena-logo-zoom {
   animation: arenaZoom 2.6s ease-in-out infinite;
 }
+
+/* Christmas section (components/games/christmas-section.tsx) */
+@keyframes xmasSnowFall {
+  /* top is relative to the section, so the fall covers its whole height */
+  0% {
+    top: -6%;
+    transform: translateX(0) rotate(0deg);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: var(--xmas-flake-opacity, 0.8);
+  }
+
+  90% {
+    opacity: var(--xmas-flake-opacity, 0.8);
+  }
+
+  100% {
+    top: 104%;
+    transform: translateX(var(--xmas-drift, 20px)) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes xmasTwinkle {
+
+  0%,
+  100% {
+    opacity: 1;
+    filter: brightness(1.15);
+  }
+
+  50% {
+    opacity: 0.35;
+    filter: brightness(0.7);
+  }
+}
+
+@keyframes xmasSway {
+
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+.xmas-flake {
+  animation: xmasSnowFall linear infinite;
+}
+
+.xmas-light {
+  animation: xmasTwinkle 1.6s ease-in-out infinite;
+}
+
+.xmas-sway {
+  transform-origin: top center;
+  animation: xmasSway 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .xmas-flake,
+  .xmas-light,
+  .xmas-sway {
+    animation: none;
+  }
+}
