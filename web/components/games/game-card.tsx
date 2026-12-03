@@ -8,9 +8,11 @@ import { useFavorites } from "@/contexts/favorites-context"
 interface GameCardProps {
   game: Game
   onClick?: () => void
+  /** Tailwind aspect class of the image box; square everywhere but the Christmas section. */
+  aspectClass?: string
 }
 
-const GameCard = ({ game, onClick }: GameCardProps) => {
+const GameCard = ({ game, onClick, aspectClass = "aspect-square" }: GameCardProps) => {
   const { role } = useAuth()
   const { favoriteIds, toggleFavorite } = useFavorites()
   const isPlayer = role === UserRole.PLAYER
@@ -34,7 +36,7 @@ const GameCard = ({ game, onClick }: GameCardProps) => {
         }}
       >
         <div
-          className="relative aspect-square bg-zinc-900 overflow-hidden"
+          className={cn("relative bg-zinc-900 overflow-hidden", aspectClass)}
           style={{ backgroundColor: 'var(--game-card-background, #18181b)' }}
         >
           {(game.customLogo ?? game.defaultLogo) ? (

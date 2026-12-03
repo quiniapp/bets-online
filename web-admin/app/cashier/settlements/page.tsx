@@ -18,6 +18,7 @@ import {
   settlementAmountDue,
   settlementCollectionAmount
 } from "helper"
+import { casinoReportFilename } from "helper"
 import type { CashierOwnSettlementsResult, CashierSettlement } from "helper"
 
 const ITEMS_PER_PAGE = 20
@@ -100,7 +101,7 @@ export default function CashierSettlementsPage() {
       const url = window.URL.createObjectURL(blob)
       const link = document.createElement("a")
       link.href = url
-      link.download = `liquidacion-${formatDate(settlement.periodEnd).replaceAll("/", "-")}.pdf`
+      link.download = casinoReportFilename(`liquidacion-${formatDate(settlement.periodEnd).replaceAll("/", "-")}`)
       document.body.appendChild(link)
       link.click()
       link.remove()

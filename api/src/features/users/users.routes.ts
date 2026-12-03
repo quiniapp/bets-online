@@ -2,12 +2,13 @@ import { Router } from 'express';
 import { usersController } from './users.controller';
 import { authMiddleware, requireRole } from '../../middleware/auth.middleware';
 import { UserRole } from 'helper';
-import { validate, validateParams } from '../../middleware/validation.middleware';
+import { validate, validateParams, validateQuery } from '../../middleware/validation.middleware';
 import {
   createUserSchema,
   updateUserSchema,
   resetPasswordSchema,
-  idParamSchema
+  idParamSchema,
+  userListQuerySchema
 } from 'helper';
 
 const router = Router();
@@ -34,6 +35,7 @@ router.patch(
 // User hierarchy
 router.get('/me/stats', usersController.myStats.bind(usersController));
 router.get('/me/descendants', usersController.searchDescendants.bind(usersController));
+router.get('/me/list', validateQuery(userListQuerySchema), usersController.listMine.bind(usersController));
 router.get('/me/children', usersController.getMyChildren.bind(usersController));
 
 router.get('/me/tree', usersController.getMyTree.bind(usersController));

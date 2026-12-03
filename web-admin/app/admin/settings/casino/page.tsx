@@ -2,7 +2,7 @@
 import Link from "next/link"
 import { DashboardLayout } from "@/components/dashboard-layout"
 import { useOwnerGuard } from "@/hooks/useOwnerGuard"
-import { ChevronRight, PanelTop, LayoutGrid, Link2, Smartphone, Gamepad2, type LucideIcon } from "lucide-react"
+import { ChevronRight, PanelTop, LayoutGrid, Link2, Smartphone, Gamepad2, TreePine, type LucideIcon } from "lucide-react"
 
 interface SettingsItem {
   href: string
@@ -35,6 +35,12 @@ const ITEMS: SettingsItem[] = [
     title: "Juegos",
     description: "Orden de tipos por proveedor y juego por juego",
     icon: Gamepad2,
+  },
+  {
+    href: "/admin/settings/casino/navidad",
+    title: "Navidad",
+    description: "Sección navideña del home: activar/desactivar y elegir juegos",
+    icon: TreePine,
   },
   {
     href: "/admin/settings/casino/footer",

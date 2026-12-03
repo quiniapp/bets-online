@@ -138,7 +138,7 @@ function ProviderRow({
       </button>
       <div className="w-9 h-9 rounded overflow-hidden bg-muted flex items-center justify-center shrink-0">
         {provider.logoUrl ? (
-          <img src={provider.logoUrl} alt={provider.name} className="w-full h-full object-contain" />
+          <img loading="lazy" decoding="async" src={provider.logoUrl} alt={provider.name} className="w-full h-full object-contain" />
         ) : (
           <Building2 className="h-4 w-4 text-muted-foreground/50" />
         )}
@@ -171,7 +171,7 @@ function ProviderRowOverlay({ provider }: { provider: Provider }) {
       </div>
       <div className="w-9 h-9 rounded overflow-hidden bg-muted flex items-center justify-center shrink-0">
         {provider.logoUrl ? (
-          <img src={provider.logoUrl} alt={provider.name} className="w-full h-full object-contain" />
+          <img loading="lazy" decoding="async" src={provider.logoUrl} alt={provider.name} className="w-full h-full object-contain" />
         ) : (
           <Building2 className="h-4 w-4 text-muted-foreground/50" />
         )}

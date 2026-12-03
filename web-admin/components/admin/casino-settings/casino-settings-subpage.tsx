@@ -9,7 +9,7 @@ import type { CasinoSettings, UpdateCasinoSettingsDto } from 'helper';
 interface SubpageContext {
   settings: CasinoSettings;
   saving: boolean;
-  handleSave: (patch: UpdateCasinoSettingsDto) => Promise<void>;
+  handleSave: (patch: UpdateCasinoSettingsDto) => Promise<boolean>;
 }
 
 interface CasinoSettingsSubpageProps {
@@ -27,12 +27,13 @@ export function CasinoSettingsSubpage({ title, description, children }: CasinoSe
   const { toast } = useToast();
   const { settings, loading, saving, save } = useCasinoSettings();
 
-  const handleSave = async (patch: UpdateCasinoSettingsDto) => {
+  const handleSave = async (patch: UpdateCasinoSettingsDto): Promise<boolean> => {
     const ok = await save(patch);
     toast(ok
       ? { title: 'Guardado', description: 'Configuración actualizada correctamente' }
       : { title: 'Error', description: 'No se pudo guardar', variant: 'destructive' }
     );
+    return ok;
   };
 
   return (

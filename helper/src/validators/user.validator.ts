@@ -113,3 +113,16 @@ export const createCashierSchema = createUserBaseSchema.extend({
     path: ['chipBuyPrice']
   }
 );
+
+/**
+ * Query of GET /users/me/list: one page of the requester's subtree for the
+ * backoffice users list (infinite scroll). `role` narrows to one role; the
+ * domain still restricts it to the roles the requester may see.
+ */
+export const userListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(25),
+  role: z.enum([UserRole.ADMIN, UserRole.CASHIER, UserRole.PLAYER]).optional(),
+  search: z.string().trim().max(100).optional()
+});
+export type UserListQuery = z.infer<typeof userListQuerySchema>;

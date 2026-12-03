@@ -1112,7 +1112,7 @@ describe('CashierAccountsDomain', () => {
 
       const { buffer, filename } = await domain.getLatestSettlementsZip('owner-1');
 
-      expect(filename).toMatch(/^liquidaciones-\d{4}-\d{2}-\d{2}\.zip$/);
+      expect(filename).toMatch(/^casino-liquidaciones-\d{4}-\d{2}-\d{2}\.zip$/);
       expect(buffer.readUInt32LE(0)).toBe(0x04034b50);
       // Fin de directorio central: cantidad de entradas.
       expect(buffer.readUInt16LE(buffer.length - 22 + 10)).toBe(2);

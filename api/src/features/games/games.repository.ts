@@ -222,6 +222,16 @@ export class GamesRepository {
     return this.mapToGame(game);
   }
 
+  /** Games with these ids, in the order of `ids` (unknown ids are skipped). */
+  async findByIds(ids: string[], activeOnly: boolean = false): Promise<Game[]> {
+    if (ids.length === 0) return [];
+    const where: Record<string, unknown> = { id: { [Op.in]: ids } };
+    if (activeOnly) where['isActive'] = true;
+    const rows = await GameModel.findAll({ where });
+    const byId = new Map(rows.map(g => [g.id, this.mapToGame(g)]));
+    return ids.map(id => byId.get(id)).filter((g): g is Game => !!g);
+  }
+
   /** Real provider link of a game (what 21viral expects), not the visible one. */
   async findProviderRefById(
     gameId: string

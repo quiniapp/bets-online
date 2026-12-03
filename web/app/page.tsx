@@ -17,9 +17,10 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { HomeBottomNav } from "@/components/home-bottom-nav";
 import { useCasinoSettings } from "@/hooks/useCasinoSettings";
 import { useGameTypes } from "@/hooks/useGameTypes";
-import { LobbyProvider } from "@/contexts/lobby-context";
+import { LobbyProvider, useLobby } from "@/contexts/lobby-context";
 import { RecentGamesSection } from "@/components/games/recent-games-section";
 import { PromoSection } from "@/components/games/promo-section";
+import { ChristmasSection } from "@/components/games/christmas-section";
 import { FavoritesSection } from "@/components/games/favorites-section";
 import type { LobbySlot } from "helper";
 
@@ -43,6 +44,14 @@ function LandingContent() {
   // ILIKE '%t%' with 1 char scans half the catalog — wait for 2+ chars
   const debouncedSearch = rawDebouncedSearch.trim().length >= 2 ? rawDebouncedSearch : "";
   const { lobbySlots, headerCategories, bottomNavItems } = useCasinoSettings();
+
+  // While the Christmas section is active it takes the hero banner's place.
+  // Until the lobby payload arrives we don't know which one goes there, so the
+  // slot shows the hero's skeleton instead of flashing the wrong one.
+  const lobby = useLobby();
+  const lobbyLoading = !!lobby?.loading;
+  const christmasActive =
+    !!lobby?.data?.settings.christmasPromo?.enabled && (lobby.data.christmasGames?.length ?? 0) > 0;
 
   const applyFilters = useCallback((updates: FilterUpdates) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -72,7 +81,15 @@ function LandingContent() {
     <Box className="flex flex-col min-h-full overflow-x-hidden pb-16 md:pb-0">
       <HeaderIndex />
       <FlexCol className="items-center w-full flex-1">
-        <HeroBannerIndex />
+        {lobbyLoading ? (
+          <div className="w-full px-4 py-2">
+            <div className="mx-auto h-40 w-full max-w-7xl rounded-xl bg-accent animate-pulse md:h-auto md:aspect-[1600/854]" />
+          </div>
+        ) : christmasActive ? (
+          <ChristmasSection />
+        ) : (
+          <HeroBannerIndex />
+        )}
         <PromoSection />
         <div className="w-full md:hidden">
           <CategoriesBar selected={selectedCategory} onSelect={v => applyFilters({ category: v })} />
