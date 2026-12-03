@@ -13,6 +13,7 @@ import type {
   CashierDailyAccount,
   UpdateCashierDailyAccountDto
 } from "helper"
+import { casinoReportFilename } from "helper"
 
 const money = (value: number | null | undefined) =>
   `$${formatChips(Number(value) || 0)}`
@@ -131,7 +132,7 @@ export function CashierDailyAccounts() {
       const blob = await apiService.getBlob(
         `/cashier-accounts/daily/summary.pdf?date=${encodeURIComponent(date)}`
       )
-      downloadBlob(blob, `casino-resumen-cuenta-corriente-${date}.pdf`)
+      downloadBlob(blob, casinoReportFilename(`resumen-cuenta-corriente-${date}`))
     } catch (err) {
       toast({
         variant: "destructive",
@@ -147,7 +148,7 @@ export function CashierDailyAccounts() {
       const blob = await apiService.getBlob(
         `/cashier-accounts/daily/${account.id}/receipt`
       )
-      downloadBlob(blob, `casino-cuenta-corriente-${account.cashierUsername}-${account.date}.pdf`)
+      downloadBlob(blob, casinoReportFilename(`cuenta-corriente-${account.cashierUsername}-${account.date}`))
     } catch (err) {
       toast({
         variant: "destructive",

@@ -23,7 +23,9 @@ import {
   SettlementStatus,
   User,
   UserRole,
-  settlementCollectionAmount
+  settlementCollectionAmount,
+  casinoReportFilename,
+  dateStamp,
 } from 'helper';
 import { usersRepository } from '../users/users.repository';
 import { balancesRepository } from '../chips/balances.repository';
@@ -932,7 +934,7 @@ export class CashierAccountsDomain {
     const safeUsername = cashier.username.replace(/[^a-zA-Z0-9_-]/g, '-');
     return {
       buffer,
-      filename: `casino-liquidacion-${safeUsername}-${settlement.id.slice(0, 8)}.pdf`
+      filename: casinoReportFilename(`liquidacion-${safeUsername}-${settlement.id.slice(0, 8)}`, 'pdf', new Date(), config.timezone)
     };
   }
 
@@ -952,8 +954,11 @@ export class CashierAccountsDomain {
       throw new AppError(404, ErrorCode.NOT_FOUND, 'Ningún cajero tiene liquidaciones');
     }
 
-    const stamp = new Date().toISOString().slice(0, 10);
-    return { buffer: createZip(entries), filename: `casino-liquidaciones-${stamp}.zip` };
+    // The zip's own date is already the generation date (in the app's timezone)
+    return {
+      buffer: createZip(entries),
+      filename: `casino-liquidaciones-${dateStamp(new Date(), config.timezone)}.zip`
+    };
   }
 
   async getPeriodSummaryReceipt(requesterId: string, periodEnd: Date | string) {
@@ -961,7 +966,7 @@ export class CashierAccountsDomain {
     const stamp = (date: Date) => date.toISOString().slice(0, 10);
     return {
       buffer: generatePeriodSummaryPdf(result),
-      filename: `casino-parte-diario-${stamp(result.periodEnd)}.pdf`
+      filename: casinoReportFilename(`parte-diario-${stamp(result.periodEnd)}`, 'pdf', new Date(), config.timezone)
     };
   }
 
@@ -980,7 +985,12 @@ export class CashierAccountsDomain {
     const stamp = (date: Date) => date.toISOString().slice(0, 10);
     return {
       buffer: generateOwnerAccountPdf({ ...summary, ownerUsername: owner.username }),
-      filename: `casino-cuenta-del-owner-${stamp(summary.periodStart)}-al-${stamp(summary.periodEnd)}.pdf`
+      filename: casinoReportFilename(
+        `cuenta-del-owner-${stamp(summary.periodStart)}-al-${stamp(summary.periodEnd)}`,
+        'pdf',
+        new Date(),
+        config.timezone
+      )
     };
   }
 

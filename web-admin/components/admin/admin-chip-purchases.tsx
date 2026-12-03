@@ -43,6 +43,7 @@ import {
   quoteAdminChipPurchase,
   sortAdminChipTiers
 } from "helper"
+import { casinoReportFilename } from "helper"
 import type {
   AdminChipPriceTier,
   AdminChipPricingSummary,
@@ -82,7 +83,7 @@ export async function downloadPurchaseReceipt(url: string, purchase: AdminChipPu
   const objectUrl = window.URL.createObjectURL(blob)
   const link = document.createElement("a")
   link.href = objectUrl
-  link.download = `casino-compra-fichas-${String(purchase.receiptNumber).padStart(6, "0")}.pdf`
+  link.download = casinoReportFilename(`compra-fichas-${String(purchase.receiptNumber).padStart(6, "0")}`)
   document.body.appendChild(link)
   link.click()
   link.remove()

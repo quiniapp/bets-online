@@ -59,6 +59,7 @@ import {
   SettlementStatus,
   UserRole
 } from "helper"
+import { casinoReportFilename } from "helper"
 import type {
   CashierAccountDetail,
   CashierAccountMovement,
@@ -219,7 +220,7 @@ export default function CashierAccountsPage() {
       const url = window.URL.createObjectURL(blob)
       const link = document.createElement("a")
       link.href = url
-      link.download = `casino-liquidacion-${cashierUsername ?? settlementId.slice(0, 8)}.pdf`
+      link.download = casinoReportFilename(`liquidacion-${cashierUsername ?? settlementId.slice(0, 8)}`)
       document.body.appendChild(link)
       link.click()
       link.remove()

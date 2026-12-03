@@ -37,6 +37,7 @@ import { apiService } from "@/services/api.service"
 import { formatChips } from "@/lib/utils"
 import { CheckCircle2, Download, FileArchive, FileText, HandCoins, Loader2, Percent, RefreshCw } from "lucide-react"
 import { settlementCollectionAmount } from "helper"
+import { casinoReportFilename } from "helper"
 import type { CashierPeriodAccount, CashierSettlement } from "helper"
 
 const money = (value: number | null | undefined) => `$${formatChips(Number(value) || 0)}`
@@ -176,7 +177,7 @@ export function CashierPeriodAccounts({ onChanged, onCompensation, onDetail }: P
   const downloadSummary = async () => {
     try {
       const blob = await apiService.getBlob(`/cashier-accounts/period/summary.pdf?${cutoffQuery(cutoff)}`)
-      downloadBlob(blob, `casino-parte-diario-${cutoff}.pdf`)
+      downloadBlob(blob, casinoReportFilename(`parte-diario-${cutoff}`))
     } catch (err) {
       toast({
         variant: "destructive",
@@ -248,7 +249,7 @@ export function CashierPeriodAccounts({ onChanged, onCompensation, onDetail }: P
       const blob = await apiService.getBlob(
         `/cashier-accounts/settlements/${account.settlement.id}/receipt`
       )
-      downloadBlob(blob, `casino-liquidacion-${account.preview.cashierUsername}.pdf`)
+      downloadBlob(blob, casinoReportFilename(`liquidacion-${account.preview.cashierUsername}`))
     } catch (err) {
       toast({
         variant: "destructive",

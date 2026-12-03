@@ -12,9 +12,11 @@ import {
   User,
   UserRole,
   quoteAdminChipPurchase,
-  sortAdminChipTiers
+  sortAdminChipTiers,
+  casinoReportFilename,
 } from 'helper';
 import { sequelize } from '../../config/sequelize';
+import { config } from '../../config';
 import { AppError } from '../../middleware/error.middleware';
 import { writeAudit } from '../../utils/audit';
 import { generateAdminChipPurchaseReceiptPdf } from '../../utils/settlement-receipt.utils';
@@ -358,7 +360,12 @@ export class AdminChipPurchasesDomain {
     });
     return {
       buffer,
-      filename: `casino-compra-fichas-${String(purchase.receiptNumber).padStart(6, '0')}-${adminUsername.replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`
+      filename: casinoReportFilename(
+        `compra-fichas-${String(purchase.receiptNumber).padStart(6, '0')}-${adminUsername.replace(/[^a-zA-Z0-9_-]/g, '-')}`,
+        'pdf',
+        new Date(),
+        config.timezone
+      )
     };
   }
 
