@@ -6,7 +6,6 @@ import { useAuth } from "@/contexts/auth-context"
 import { useLobby } from "@/contexts/lobby-context"
 import { useCasinoSettings } from "@/hooks/useCasinoSettings"
 import ROUTER from "@/routes"
-import { twoRowItemClass } from "@/lib/two-row-grid"
 import GameCard from "./game-card"
 
 // Deterministic layouts: no Math.random, so every render places them the same.
@@ -19,11 +18,13 @@ const FLAKES = Array.from({ length: 22 }, (_, i) => ({
   opacity: 0.45 + ((i * 13) % 50) / 100,
 }))
 
-// Same card widths as SECTION_GRID (4/5/6/7/8 columns, gap-1.5 then gap-2),
-// but in a centered flex row so a short list doesn't leave the right side empty.
+// Landscape cards (4:3) in a centered flex row, so a short list doesn't leave
+// the right side empty. Fewer columns than SECTION_GRID (3/4/5/6) to make them
+// wider; widths subtract the gaps (gap-1.5 base, gap-2 from sm).
 const ROW = "flex flex-wrap justify-center gap-1.5 sm:gap-2"
 const ITEM_WIDTH =
-  "w-[calc((100%_-_1.125rem)/4)] sm:w-[calc((100%_-_2rem)/5)] md:w-[calc((100%_-_2.5rem)/6)] lg:w-[calc((100%_-_3rem)/7)] xl:w-[calc((100%_-_3.5rem)/8)]"
+  "w-[calc((100%_-_0.75rem)/3)] sm:w-[calc((100%_-_1.5rem)/4)] md:w-[calc((100%_-_2rem)/5)] xl:w-[calc((100%_-_2.5rem)/6)]"
+const CARD_ASPECT = "aspect-[4/3]"
 
 const LIGHT_COLORS = ["#ef4444", "#facc15", "#22c55e", "#3b82f6", "#f97316"]
 const LIGHTS = Array.from({ length: 28 }, (_, i) => ({
@@ -142,9 +143,9 @@ export function ChristmasSection() {
           </div>
 
           <div className={ROW}>
-            {games.map((game, idx) => (
-              <div key={game.id} className={`${ITEM_WIDTH} ${twoRowItemClass(idx)} rounded-xl ring-1 ring-amber-300/20`}>
-                <GameCard game={game} onClick={() => handleGameClick(game.id)} />
+            {games.map(game => (
+              <div key={game.id} className={`${ITEM_WIDTH} rounded-xl ring-1 ring-amber-300/20`}>
+                <GameCard game={game} aspectClass={CARD_ASPECT} onClick={() => handleGameClick(game.id)} />
               </div>
             ))}
           </div>
