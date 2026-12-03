@@ -134,7 +134,7 @@ export function ChristmasSection() {
         <Ornament color="#16a34a" className="absolute top-7 right-[34%] hidden lg:flex pointer-events-none" style={{ animationDelay: "-2s" }} />
 
         <div className="relative px-3 sm:px-5 pt-10 pb-4">
-          <div className="flex items-center gap-2 mb-3 pl-10 md:pl-14">
+          <div className="flex items-center justify-center gap-2 mb-3 px-10 md:px-14">
             <TreePine className="h-6 w-6 text-green-400 drop-shadow-[0_0_6px_rgba(74,222,128,0.7)]" />
             <h2 className="font-extrabold text-lg sm:text-xl uppercase tracking-wide bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-400 bg-clip-text text-transparent drop-shadow">
               {christmasPromo.title}
