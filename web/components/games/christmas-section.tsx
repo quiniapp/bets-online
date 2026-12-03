@@ -6,7 +6,6 @@ import { useAuth } from "@/contexts/auth-context"
 import { useLobby } from "@/contexts/lobby-context"
 import { useCasinoSettings } from "@/hooks/useCasinoSettings"
 import ROUTER from "@/routes"
-import { SECTION_GRID as GRID, twoRowItemClass } from "@/lib/two-row-grid"
 import GameCard from "./game-card"
 
 // Deterministic layouts: no Math.random, so every render places them the same.
@@ -18,6 +17,14 @@ const FLAKES = Array.from({ length: 22 }, (_, i) => ({
   drift: ((i % 5) - 2) * 14,
   opacity: 0.45 + ((i * 13) % 50) / 100,
 }))
+
+// Landscape cards (4:3) in a centered flex row, so a short list doesn't leave
+// the right side empty. Fewer columns than SECTION_GRID (3/4/5/6) to make them
+// wider; widths subtract the gaps (gap-1.5 base, gap-2 from sm).
+const ROW = "flex flex-wrap justify-center gap-1.5 sm:gap-2"
+const ITEM_WIDTH =
+  "w-[calc((100%_-_0.75rem)/3)] sm:w-[calc((100%_-_1.5rem)/4)] md:w-[calc((100%_-_2rem)/5)] xl:w-[calc((100%_-_2.5rem)/6)]"
+const CARD_ASPECT = "aspect-[4/3]"
 
 const LIGHT_COLORS = ["#ef4444", "#facc15", "#22c55e", "#3b82f6", "#f97316"]
 const LIGHTS = Array.from({ length: 28 }, (_, i) => ({
@@ -127,7 +134,7 @@ export function ChristmasSection() {
         <Ornament color="#16a34a" className="absolute top-7 right-[34%] hidden lg:flex pointer-events-none" style={{ animationDelay: "-2s" }} />
 
         <div className="relative px-3 sm:px-5 pt-10 pb-4">
-          <div className="flex items-center gap-2 mb-3 pl-10 md:pl-14">
+          <div className="flex items-center justify-center gap-2 mb-3 px-10 md:px-14">
             <TreePine className="h-6 w-6 text-green-400 drop-shadow-[0_0_6px_rgba(74,222,128,0.7)]" />
             <h2 className="font-extrabold text-lg sm:text-xl uppercase tracking-wide bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-400 bg-clip-text text-transparent drop-shadow">
               {christmasPromo.title}
@@ -135,10 +142,10 @@ export function ChristmasSection() {
             <Gift className="h-5 w-5 text-red-400 drop-shadow-[0_0_6px_rgba(248,113,113,0.7)]" />
           </div>
 
-          <div className={GRID}>
-            {games.map((game, idx) => (
-              <div key={game.id} className={`${twoRowItemClass(idx)} rounded-xl ring-1 ring-amber-300/20`}>
-                <GameCard game={game} onClick={() => handleGameClick(game.id)} />
+          <div className={ROW}>
+            {games.map(game => (
+              <div key={game.id} className={`${ITEM_WIDTH} rounded-xl ring-1 ring-amber-300/20`}>
+                <GameCard game={game} aspectClass={CARD_ASPECT} onClick={() => handleGameClick(game.id)} />
               </div>
             ))}
           </div>
