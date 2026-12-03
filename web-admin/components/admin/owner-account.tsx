@@ -11,6 +11,7 @@ import { apiService } from "@/services/api.service"
 import { formatChips } from "@/lib/utils"
 import { FileText, Loader2, RefreshCw } from "lucide-react"
 import type { OwnerAccountMovement } from "helper"
+import { casinoReportFilename } from "helper"
 
 const money = (value: number | null | undefined) => {
   const amount = Number(value) || 0
@@ -77,7 +78,7 @@ export function OwnerAccount() {
       const url = window.URL.createObjectURL(blob)
       const link = document.createElement("a")
       link.href = url
-      link.download = `cuenta-del-owner-${from}-al-${to}.pdf`
+      link.download = casinoReportFilename(`cuenta-del-owner-${from}-al-${to}`)
       document.body.appendChild(link)
       link.click()
       link.remove()
