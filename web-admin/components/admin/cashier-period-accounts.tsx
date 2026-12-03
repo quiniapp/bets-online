@@ -176,7 +176,7 @@ export function CashierPeriodAccounts({ onChanged, onCompensation, onDetail }: P
   const downloadSummary = async () => {
     try {
       const blob = await apiService.getBlob(`/cashier-accounts/period/summary.pdf?${cutoffQuery(cutoff)}`)
-      downloadBlob(blob, `parte-diario-${cutoff}.pdf`)
+      downloadBlob(blob, `casino-parte-diario-${cutoff}.pdf`)
     } catch (err) {
       toast({
         variant: "destructive",
@@ -190,7 +190,7 @@ export function CashierPeriodAccounts({ onChanged, onCompensation, onDetail }: P
     setExportingSettlements(true)
     try {
       const blob = await apiService.getBlob("/cashier-accounts/settlements/latest.zip")
-      downloadBlob(blob, `liquidaciones-${todayInput()}.zip`)
+      downloadBlob(blob, `casino-liquidaciones-${todayInput()}.zip`)
     } catch (err) {
       toast({
         variant: "destructive",
@@ -248,7 +248,7 @@ export function CashierPeriodAccounts({ onChanged, onCompensation, onDetail }: P
       const blob = await apiService.getBlob(
         `/cashier-accounts/settlements/${account.settlement.id}/receipt`
       )
-      downloadBlob(blob, `liquidacion-${account.preview.cashierUsername}.pdf`)
+      downloadBlob(blob, `casino-liquidacion-${account.preview.cashierUsername}.pdf`)
     } catch (err) {
       toast({
         variant: "destructive",

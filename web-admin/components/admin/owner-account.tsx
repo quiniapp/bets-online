@@ -77,7 +77,7 @@ export function OwnerAccount() {
       const url = window.URL.createObjectURL(blob)
       const link = document.createElement("a")
       link.href = url
-      link.download = `cuenta-del-owner-${from}-al-${to}.pdf`
+      link.download = `casino-cuenta-del-owner-${from}-al-${to}.pdf`
       document.body.appendChild(link)
       link.click()
       link.remove()

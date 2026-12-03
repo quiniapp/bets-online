@@ -100,7 +100,7 @@ export default function CashierSettlementsPage() {
       const url = window.URL.createObjectURL(blob)
       const link = document.createElement("a")
       link.href = url
-      link.download = `liquidacion-${formatDate(settlement.periodEnd).replaceAll("/", "-")}.pdf`
+      link.download = `casino-liquidacion-${formatDate(settlement.periodEnd).replaceAll("/", "-")}.pdf`
       document.body.appendChild(link)
       link.click()
       link.remove()

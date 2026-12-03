@@ -131,7 +131,7 @@ export function CashierDailyAccounts() {
       const blob = await apiService.getBlob(
         `/cashier-accounts/daily/summary.pdf?date=${encodeURIComponent(date)}`
       )
-      downloadBlob(blob, `resumen-cuenta-corriente-${date}.pdf`)
+      downloadBlob(blob, `casino-resumen-cuenta-corriente-${date}.pdf`)
     } catch (err) {
       toast({
         variant: "destructive",
@@ -147,7 +147,7 @@ export function CashierDailyAccounts() {
       const blob = await apiService.getBlob(
         `/cashier-accounts/daily/${account.id}/receipt`
       )
-      downloadBlob(blob, `cuenta-corriente-${account.cashierUsername}-${account.date}.pdf`)
+      downloadBlob(blob, `casino-cuenta-corriente-${account.cashierUsername}-${account.date}.pdf`)
     } catch (err) {
       toast({
         variant: "destructive",

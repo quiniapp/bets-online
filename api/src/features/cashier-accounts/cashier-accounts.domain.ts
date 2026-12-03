@@ -932,7 +932,7 @@ export class CashierAccountsDomain {
     const safeUsername = cashier.username.replace(/[^a-zA-Z0-9_-]/g, '-');
     return {
       buffer,
-      filename: `liquidacion-${safeUsername}-${settlement.id.slice(0, 8)}.pdf`
+      filename: `casino-liquidacion-${safeUsername}-${settlement.id.slice(0, 8)}.pdf`
     };
   }
 
@@ -953,7 +953,7 @@ export class CashierAccountsDomain {
     }
 
     const stamp = new Date().toISOString().slice(0, 10);
-    return { buffer: createZip(entries), filename: `liquidaciones-${stamp}.zip` };
+    return { buffer: createZip(entries), filename: `casino-liquidaciones-${stamp}.zip` };
   }
 
   async getPeriodSummaryReceipt(requesterId: string, periodEnd: Date | string) {
@@ -961,7 +961,7 @@ export class CashierAccountsDomain {
     const stamp = (date: Date) => date.toISOString().slice(0, 10);
     return {
       buffer: generatePeriodSummaryPdf(result),
-      filename: `parte-diario-${stamp(result.periodEnd)}.pdf`
+      filename: `casino-parte-diario-${stamp(result.periodEnd)}.pdf`
     };
   }
 
@@ -980,7 +980,7 @@ export class CashierAccountsDomain {
     const stamp = (date: Date) => date.toISOString().slice(0, 10);
     return {
       buffer: generateOwnerAccountPdf({ ...summary, ownerUsername: owner.username }),
-      filename: `cuenta-del-owner-${stamp(summary.periodStart)}-al-${stamp(summary.periodEnd)}.pdf`
+      filename: `casino-cuenta-del-owner-${stamp(summary.periodStart)}-al-${stamp(summary.periodEnd)}.pdf`
     };
   }
 

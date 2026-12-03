@@ -219,7 +219,7 @@ export default function CashierAccountsPage() {
       const url = window.URL.createObjectURL(blob)
       const link = document.createElement("a")
       link.href = url
-      link.download = `liquidacion-${cashierUsername ?? settlementId.slice(0, 8)}.pdf`
+      link.download = `casino-liquidacion-${cashierUsername ?? settlementId.slice(0, 8)}.pdf`
       document.body.appendChild(link)
       link.click()
       link.remove()

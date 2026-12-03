@@ -358,7 +358,7 @@ export class AdminChipPurchasesDomain {
     });
     return {
       buffer,
-      filename: `compra-fichas-${String(purchase.receiptNumber).padStart(6, '0')}-${adminUsername.replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`
+      filename: `casino-compra-fichas-${String(purchase.receiptNumber).padStart(6, '0')}-${adminUsername.replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`
     };
   }
 
