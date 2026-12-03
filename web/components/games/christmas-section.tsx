@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { useLobby } from "@/contexts/lobby-context"
 import { useCasinoSettings } from "@/hooks/useCasinoSettings"
 import ROUTER from "@/routes"
-import { SECTION_GRID as GRID, twoRowItemClass } from "@/lib/two-row-grid"
+import { twoRowItemClass } from "@/lib/two-row-grid"
 import GameCard from "./game-card"
 
 // Deterministic layouts: no Math.random, so every render places them the same.
@@ -18,6 +18,12 @@ const FLAKES = Array.from({ length: 22 }, (_, i) => ({
   drift: ((i % 5) - 2) * 14,
   opacity: 0.45 + ((i * 13) % 50) / 100,
 }))
+
+// Same card widths as SECTION_GRID (4/5/6/7/8 columns, gap-1.5 then gap-2),
+// but in a centered flex row so a short list doesn't leave the right side empty.
+const ROW = "flex flex-wrap justify-center gap-1.5 sm:gap-2"
+const ITEM_WIDTH =
+  "w-[calc((100%_-_1.125rem)/4)] sm:w-[calc((100%_-_2rem)/5)] md:w-[calc((100%_-_2.5rem)/6)] lg:w-[calc((100%_-_3rem)/7)] xl:w-[calc((100%_-_3.5rem)/8)]"
 
 const LIGHT_COLORS = ["#ef4444", "#facc15", "#22c55e", "#3b82f6", "#f97316"]
 const LIGHTS = Array.from({ length: 28 }, (_, i) => ({
@@ -135,9 +141,9 @@ export function ChristmasSection() {
             <Gift className="h-5 w-5 text-red-400 drop-shadow-[0_0_6px_rgba(248,113,113,0.7)]" />
           </div>
 
-          <div className={GRID}>
+          <div className={ROW}>
             {games.map((game, idx) => (
-              <div key={game.id} className={`${twoRowItemClass(idx)} rounded-xl ring-1 ring-amber-300/20`}>
+              <div key={game.id} className={`${ITEM_WIDTH} ${twoRowItemClass(idx)} rounded-xl ring-1 ring-amber-300/20`}>
                 <GameCard game={game} onClick={() => handleGameClick(game.id)} />
               </div>
             ))}
