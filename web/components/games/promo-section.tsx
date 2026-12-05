@@ -59,28 +59,28 @@ export function PromoSection() {
   return (
     <div className="w-full px-4 py-2">
       <div className="mx-auto max-w-7xl">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
-        {items.slice(0, 8).map(banner => (
-          <button
-            key={banner.id}
-            onClick={() => banner.gameId && handleClick(banner.gameId)}
-            className="group relative aspect-[2.4/1] w-full overflow-hidden rounded-xl ring-1 ring-primary/20"
-          >
-            <img
-              src={banner.imageUrl ?? undefined}
-              alt=""
-              loading="lazy"
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-            <div className="absolute inset-x-0 bottom-2 flex justify-center">
-              <span className="flex items-center gap-1 px-3 py-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shadow-lg shadow-primary/40">
-                <Play className="h-2.5 w-2.5 fill-current" />
-                Jugar
-              </span>
-            </div>
-          </button>
-        ))}
-      </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+          {items.slice(0, 10).map(banner => (
+            <button
+              key={banner.id}
+              onClick={() => banner.gameId && handleClick(banner.gameId)}
+              className="group relative aspect-[2.4/1] w-full overflow-hidden rounded-xl ring-1 ring-primary/20"
+            >
+              <img
+                src={banner.imageUrl ?? undefined}
+                alt=""
+                loading="lazy"
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+              <div className="absolute inset-x-0 bottom-2 flex justify-center">
+                <span className="flex items-center gap-1 px-3 py-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold shadow-lg shadow-primary/40">
+                  <Play className="h-2.5 w-2.5 fill-current" />
+                  Jugar
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )
